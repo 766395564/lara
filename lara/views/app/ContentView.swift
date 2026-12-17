@@ -88,19 +88,15 @@ struct ContentView: View {
                     dlingkcache = true
 
                     DispatchQueue.global(qos: .userInitiated).async {
-                        let fetched = fetchkcache()
-
-                        if fetched {
-                            let dlkc = dlkcache()
-                            DispatchQueue.main.async {
-                                mgr.hasOffsets = dlkc
-                                dlingkcache = false
+                        // patched (ios16.3.1): fetch/resolve kernelcache directly, no exploit needed first
+                        var dlkc = dlkcache()
+                        if !dlkc {
+                            if fetchkcache() {
+                                dlkc = dlkcache()
                             }
-                            return
                         }
-
                         DispatchQueue.main.async {
-                            mgr.hasOffsets = false
+                            mgr.hasOffsets = dlkc
                             dlingkcache = false
                         }
                     }
@@ -115,7 +111,7 @@ struct ContentView: View {
                         Text("Fetch Kernelcache")
                     }
                 }
-                .disabled(dlingkcache || !mgr.dsready)
+                .disabled(dlingkcache)
             } else {
                 if selectedmethod == .hybrid {
                     LabeledContent(content: {
